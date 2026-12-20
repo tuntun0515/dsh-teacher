@@ -1,0 +1,6 @@
+- insert:
+    - id: dsh-teacher
+      name: '@local/dsh-teacher'
+      config:
+        enabled: true
+        teacherDir: 'E:\快点阅读\知识库\16_老师'

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Teacher loop",
+    "description": "A strict independent teacher: prepares lessons, assigns homework, grades with real evidence; runs a real loop with toxic_review and autostudy.",
+    "detail": "docs/DETAIL.md"
+  }
+}

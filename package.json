@@ -1,0 +1,12 @@
+{
+  "name": "@local/dsh-teacher",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Teacher loop for novel study: a strict independent teacher prepares lessons, assigns homework, grades with real evidence, and keeps the student honest alongside toxic_review and autostudy.",
+  "icon": "./icon.svg",
+  "main": "src/index.js",
+  "exports": { ".": "./src/index.js", "./package.json": "./package.json", "./locale/*.json": "./locale/*.json", "./icon": "./icon.svg" },
+  "files": ["src", "cordis.patch.yml", "locale/*.json", "icon.svg", "README.md", "docs"],
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}
