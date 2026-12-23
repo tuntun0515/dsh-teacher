@@ -25,4 +25,5 @@
 - 维护：升 version、DETAIL 记改了什么、`plugin_manager set_plugin enabled=true` 重载（entryId `include:dsh-teacher`）→ 用 `teacher_desk status` 验。
 
 ## 更新记录
+- **v1.2.0（2026-12-24）**：常驻规矩第13条大纲/开篇/短篇备课（大纲四要素、主线/阶段/每章细纲、开篇冲突切入点、伏笔台账、核心人物关系/目标；来自12-24潇湘编辑音频课）；与 `dsh-toxic-editor 1.2.0` 的 `outline_check` 配合；不套女频旧硬律，不写正文不改稿。
 - **v1.1.0（2026-12-24）**：常驻规矩第12条悬念/开篇/延宕/结局备课（悬念五条件、期望式/突发式、张弛延宕懂得收、发现突转情理之中、结局人物落点；来自12-24已核读课）。与 `dsh-toxic-editor 1.1.0` 的 `suspense_check` 配合。不是硬KPI，不写正文、不改稿、不代填旧P1。
