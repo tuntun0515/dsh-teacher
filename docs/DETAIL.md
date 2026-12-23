@@ -23,3 +23,6 @@
 - v0.2：老师在批改前必须读学生作业原文并逐句引用；`toxic_review` 分数进入老师案头（联动）。
 - v0.3：先生周记（每周自己扫榜/拆书/读作家中心）；作业逾期提醒；与 autostudy 的自动续学联动（到点提醒交作业）。
 - 维护：升 version、DETAIL 记改了什么、`plugin_manager set_plugin enabled=true` 重载（entryId `include:dsh-teacher`）→ 用 `teacher_desk status` 验。
+
+## 更新记录
+- **v1.1.0（2026-12-24）**：常驻规矩第12条悬念/开篇/延宕/结局备课（悬念五条件、期望式/突发式、张弛延宕懂得收、发现突转情理之中、结局人物落点；来自12-24已核读课）。与 `dsh-toxic-editor 1.1.0` 的 `suspense_check` 配合。不是硬KPI，不写正文、不改稿、不代填旧P1。
