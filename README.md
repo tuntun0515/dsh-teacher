@@ -1,4 +1,4 @@
-# @local/dsh-teacher（老师环节 · 先生）v0.5
+# @local/dsh-teacher（老师环节 · 先生）v0.6
 
 给小说学习配一位严格的先生：**备课 → 讲课 → 留作业 → 学生做 → 先过 toxic_review → 先生独立批改 → 写回 16_老师 → 下一课**。
 
@@ -8,5 +8,6 @@
 - 状态/日志：`<teacherDir>/teacher-state.json`、`teacher-log.jsonl`。
 - 与 `dsh-autostudy`（轮次/提醒）、`dsh-toxic-editor`（毒舌评分）三件套搭配。
 - 常驻规矩第7条：**老师和编辑也要一起学习**；学生学新方法后，先生/编辑至少各补一课/一轮，用 `teacher_desk action=learn` 记同步学习，不能只让学生学。
+- 常驻规矩第8条：**结构备课**——讲卷纲/大纲时读 M789–M794 主线强弱、唯一主线、大钩子持续、换钩铺垫；不拿强/弱主线模板硬套《回潮渡》。
 
 详见 `docs/DETAIL.md`。目前只有同款模型可用——"先生更懂"不靠嘴说，靠证据与要求。
