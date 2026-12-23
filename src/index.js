@@ -1,5 +1,5 @@
 /**
- * dsh-teacher — the "先生" (teacher) loop for novel study, v0.1.
+ * dsh-teacher — the "先生" (teacher) loop for novel study, v0.5.
  *
  * 1. A standing system-prompt section tells the agent: before study/creative
  *    work, consult 16_老师 (lesson plan, profile, never-forget rules); have the
@@ -44,15 +44,18 @@ export function apply(ctx, rawConfig = {}) {
 
   const tool = {
     name: 'teacher_desk',
-    description: '老师环节的记录台。action=status 看先生当前课程/作业/评分；action=record 记录一次老师/学生事件（kind=备课/讲课/作业/批改/补课；note 说明；score 可选；next 下一课）。与 toxic_review、autostudy 配合：作业先过 toxic_review 再交先生批改。',
+    description: '老师环节的记录台。action=status 看当前课程/作业/评分；record 记一次事件（kind=备课/讲课/作业/批改/补课；note；score；next）；plan 开下一课（lesson/title/homework/next）；report 看最近记录与分数趋势；editor 给编辑审稿课的五道门（五秒/三问/专业/连续/类型）并记台账；learn 记老师/编辑同步学习（kind=老师/编辑/师生编辑，note=读了什么/未读什么/要改哪条）。与 toxic_review、autostudy 配合：作业先过 toxic_review 再交先生批改；不能只让学生学。',
     parameters: {
       type: 'object',
       properties: {
-        action: { type: 'string', enum: ['status', 'record'], description: '操作' },
+        action: { type: 'string', enum: ['status', 'record', 'plan', 'report', 'editor', 'learn'], description: '操作' },
         kind: { type: 'string', description: 'record 时：备课/讲课/作业/批改/补课' },
         note: { type: 'string', description: 'record 时：发生了什么（一两句）' },
         score: { type: 'number', description: '批改分数（可选 0-100）' },
         next: { type: 'string', description: '下一课/下一步（可选）' },
+        lesson: { type: 'number', description: 'plan 时：第几课（可选；不填则当前+1）' },
+        title: { type: 'string', description: 'plan 时：课程标题' },
+        homework: { type: 'string', description: 'plan 时：作业说明' },
       },
       required: ['action'],
       additionalProperties: false,
@@ -69,16 +72,119 @@ export function apply(ctx, rawConfig = {}) {
         if (kind === '批改') st.homeworkStatus = '已批改';
         if (typeof args.next === 'string' && args.next.trim()) { st.next = args.next.trim(); st.stage = '下一课：' + st.next.trim(); }
         st.updated = today();
-        st.history.unshift({ at: new Date().toISOString(), kind, note });
+        st.history.unshift({ at: new Date().toISOString(), kind, note, score: typeof args.score === 'number' ? args.score : undefined });
         st.history = st.history.slice(0, 30);
         writeState(st);
         log({ ev: 'record', kind, note, score: typeof args.score === 'number' ? args.score : undefined, next: st.next || undefined });
         return { message: `已记在先生案头：〔${kind}〕${note}${typeof args.score === 'number' ? ' ｜ 分数 ' + args.score : ''}${st.next ? ' ｜ 下一课：' + st.next : ''}` };
       }
+      if (a === 'plan') {
+        const lesson = Number.isInteger(args.lesson) && args.lesson > 0 ? args.lesson : (Number(st.lesson) || 1) + 1;
+        st.lesson = lesson;
+        st.title = String(args.title || st.title || `第${String(lesson).padStart(2, '0')}课`);
+        st.homework = String(args.homework || st.homework || '待先生留作业');
+        st.homeworkStatus = '待交';
+        st.stage = '备课完成，等学生交作业';
+        st.lastScore = null;
+        if (typeof args.next === 'string' && args.next.trim()) st.next = args.next.trim();
+        st.updated = today();
+        st.history.unshift({ at: new Date().toISOString(), kind: '备课', note: `开课：${st.title}｜作业：${st.homework}` });
+        st.history = st.history.slice(0, 30);
+        writeState(st);
+        log({ ev: 'plan', lesson, title: st.title, homework: st.homework });
+        return { message: `已开课：第 ${lesson} 课《${st.title}》｜作业：${st.homework}${st.next ? '｜下一课：' + st.next : ''}` };
+      }
+      if (a === 'learn') {
+        const note = String(args.note || '').trim();
+        if (!note) return { message: 'learn 需要 note：老师/编辑补学了什么、读了什么、未读什么、要改哪条标准。' };
+        const who = String(args.kind || '师生编辑');
+        st.history.unshift({ at: new Date().toISOString(), kind: '补学', note: `[${who}] ${note}` });
+        st.history = st.history.slice(0, 30);
+        st.updated = today();
+        writeState(st);
+        log({ ev: 'learn', who, note });
+        return { message: [
+          `已记在先生案头：〔同步学习 · ${who}〕${note}`,
+          '【同步学习卡】记一笔≠已读原文：请写清读了什么、没读什么、未核什么、要改哪条标准。',
+          '规则怪谈五问：规则代价/执行者；A/B烟雾弹；危机线→悬疑线同步；微惊悚不靠血浆；人物目标/弧线。',
+          '老师、学生、编辑都要学；不能只让学生学。',
+        ].join('\n') };
+      }
+      if (a === 'editor') {
+        const note = String(args.note || '编辑审稿课');
+        st.history.unshift({ at: new Date().toISOString(), kind: '备课', note: '编辑审稿课：' + note });
+        st.history = st.history.slice(0, 30);
+        st.updated = today();
+        writeState(st);
+        log({ ev: 'editor_brief', note });
+        return {
+          message: [
+            '【先生·编辑审稿五道门】' + (note ? '｜' + note : ''),
+            '1. 五秒门：书名/简介/第一屏，五秒能不能看出“谁、要什么、被什么拦”。',
+            '2. 三问：他给了什么（身份/处境）／他想什么（目标）／接下来做什么（动作）。',
+            '3. 专业门：职业/民俗/历史细节查过；错字会改意义；分类/格式别错。',
+            '4. 连续门：每件东西上一段在哪、谁动过；人也算东西；痕不归因。',
+            '5. 类型门：承诺什么给什么；规则怪谈不是鬼+红；平台选择先看市场。',
+            '用法：一次只查最可能被杀的三条；不拿一个编辑当法条。',
+          ].join('\n'),
+        };
+      }
+      if (a === 'report') {
+        const scored = st.history.filter(h => typeof h.score === 'number');
+        const avg = scored.length ? (scored.reduce((s, h) => s + h.score, 0) / scored.length).toFixed(1) : '—';
+        const recent = st.history.slice(0, 8).map(h => `- ${h.at.slice(0, 16).replace('T', ' ')}〔${h.kind}〕${h.note}${typeof h.score === 'number' ? '（' + h.score + '）' : ''}`).join('\n');
+        return { message: `【先生案头·报告】第 ${st.lesson} 课《${st.title}》｜进度：${st.stage}｜作业：${st.homeworkStatus}｜上次：${st.lastScore === null ? '—' : st.lastScore}｜均分：${avg}\n最近记录：\n${recent || '（还没有记录）'}` };
+      }
       return { message: `【先生案头】第 ${st.lesson} 课：${st.title}｜进度：${st.stage}｜作业：${st.homeworkStatus}｜上次分数：${st.lastScore === null ? '—' : st.lastScore}｜今日 ${today()}` };
     },
   };
   ctx.tools.register(tool);
+
+  const promptTool = {
+    name: 'prompt_optimize',
+    description: '把一句大白话想法拆成可执行提示词（本地规则，不调用外部模型）：角色/目标/上下文/约束/步骤/输出格式/验收/追问。不是“保证更强”的魔法，缺信息会明确列出要补的输入。',
+    parameters: {
+      type: 'object',
+      properties: {
+        idea: { type: 'string', description: '原始想法/大白话' },
+        mode: { type: 'string', enum: ['writing', 'coding', 'research', 'learning'], description: '任务类型（默认 writing）' },
+        audience: { type: 'string', description: '给谁看/谁用（可选）' },
+      },
+      required: ['idea'],
+      additionalProperties: false,
+    },
+    output: { schema: { type: 'object', additionalProperties: false, properties: { message: { type: 'string' } }, required: ['message'] }, render: (_a, v) => [{ type: 'text', text: v.message }] },
+    async execute(args) {
+      const idea = String(args?.idea || '').trim();
+      const mode = String(args?.mode || 'writing');
+      const audience = String(args?.audience || '').trim();
+      if (!idea) return { message: 'idea 不能为空：先给一句大白话。' };
+      const modeLine = { writing: '写作/改稿', coding: '代码/工程', research: '调研/查证', learning: '学习/拆解' }[mode] || '写作/改稿';
+      return { message: [
+        `【提示词优化 · ${modeLine}】`,
+        `原始想法：${idea}`,
+        '',
+        '## 1. 角色',
+        `你是一个严格的${modeLine}助手${audience ? '，服务对象：' + audience : ''}；先确认目标，不迎合。`,
+        '## 2. 目标',
+        `把“${idea}”变成可验收的产出；写清“完成”的标准，不只写“做好”。`,
+        '## 3. 上下文/输入',
+        '- 已有材料、范围、禁止项；没有的写“未提供”，不许编。',
+        '## 4. 约束',
+        '- 事实与推测分开；引用来源/时间；不确定就标未核。',
+        '- 不写用户没授权的正文/代码；先给方案再执行。',
+        '## 5. 步骤',
+        '1) 复述目标与验收；2) 列缺口/风险；3) 给3个可选方案；4) 选一个执行；5) 自检。',
+        '## 6. 输出格式',
+        '- 先结论；再证据/步骤；最后“未核/办不了”。',
+        '## 7. 验收',
+        '- 目标可核对；来源可追；没有假进度；用户能直接拿去用。',
+        '## 8. 还缺什么',
+        '- 请补充：对象/范围/长度/平台/截止时间/不能碰的底线。',
+      ].join('\n') };
+    },
+  };
+  ctx.tools.register(promptTool);
 
   ctx.inject(['systemPrompt'], (pctx) => {
     pctx.systemPrompt.section({
@@ -97,6 +203,7 @@ export function apply(ctx, rawConfig = {}) {
           '4. 学生不许糊弄：老师留的作业当天做；被批"不行"就改，不许辩解；老师若只会说空话，也记下来。',
           '5. 老师当前只有同款模型可用（没有更强模型）——不许假装"先生更懂"；靠备课、原文证据、更严的要求与独立判断把它做实。',
           '6. 正文仍不写（用户令）；作业是句子练习/设定/拆解/读课，不是章回。',
+          '7. **老师和编辑也要一起学习**：学生每学一批新方法，先生与编辑至少各补一课/一轮；用 `teacher_desk action=learn`（kind=老师/编辑/师生编辑，note=读了什么/未读什么/要改哪条）记同步学习，别只让学生学。老师/编辑的插件也随方法更新；不写正文、不删记忆。',
         ].join('\n');
       },
     });

@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-teacher",
-  "version": "0.1.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "description": "Teacher loop for novel study: a strict independent teacher prepares lessons, assigns homework, grades with real evidence, and keeps the student honest alongside toxic_review and autostudy.",
